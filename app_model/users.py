@@ -5,6 +5,7 @@ import bcrypt
 
 # ---- passwords (Week 9) -----------------------------------------------------
 
+
 def generate_hash(password):
     """Turn a password into a bcrypt hash (returned as text)."""
     byte_password = password.encode("utf-8")
@@ -61,17 +62,28 @@ def delete_user(conn, username):
 # ---- register and log in (Week 9, now using the database) --------------------
 
 def register_user(conn, username, password):
-    """Add a new user. Returns (True or False, a message)."""
+    """Register a new user."""
+
     username = username.strip()
+
     if username == "":
         return False, "Username cannot be empty."
+
     if len(password) < 8:
         return False, "Password must be at least 8 characters."
+
     try:
-        add_user(conn, username, generate_hash(password))
-    except sqlite3.IntegrityError:          # the UNIQUE rule on username
+        password_hash = generate_hash(password)
+
+        add_user(conn, username, password_hash)
+
+        return True, "Registered. You can log in now."
+
+    except sqlite3.IntegrityError:
         return False, "That username is already taken."
-    return True, "Registered. You can log in now."
+
+    except Exception as e:
+        return False, f"Registration error: {e}"
 
 
 def login_user(conn, username, password):

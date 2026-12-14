@@ -1,16 +1,4 @@
-answers it: a different chart, a different metric, or one more filter. Write the question as a comment at the top of the file.
 
-## Step 6: Next stage: add, edit and delete
-
-This page calls `add_record`, `update_record` and `delete_record`. It builds one input box per column, and chooses a number box
-or a text box to match the column. The row number to edit or delete is the `row_id` shown on the Data page.
-
-**Build.** Create `pages/3_Manage.py`:
-
-```python
-"""
-pages/3_Manage.py - Week 11: add, edit and delete rows.
-"""
 
 import pandas as pd
 import streamlit as st

@@ -31,3 +31,19 @@ df = df[df[category].isin(chosen)].dropna(subset=[value])
 if df.empty:
     st.warning("No rows match these filters.")
     st.stop()
+
+# headline numbers
+c1, c2, c3 = st.columns(3)
+c1.metric("Rows", len(df))
+c2.metric(f"Average {value}", round(df[value].mean(), 2))
+c3.metric(f"Highest {value}", df[value].max())
+
+# charts
+left, right = st.columns(2)
+left.subheader(f"Rows per {category}")
+left.bar_chart(df[category].value_counts())
+right.subheader(f"Average {value} per {category}")
+right.bar_chart(df.groupby(category)[value].mean())
+
+st.subheader(f"Every row: {value}")
+st.line_chart(df[value].reset_index(drop=True))

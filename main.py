@@ -46,10 +46,13 @@ else:
             if new_password != confirm:
                 st.error("The two passwords do not match.")
             else:
-                ok, message = register_user(conn, new_name, new_password)
-                if ok:
-                    st.success(message)
-                else:
-                    st.error(message)
+                st.write(f"New user registration completed for: {new_name}")
+        else:
+            ok, message = register_user(conn, new_name, new_password)
+            print("Registration result:", ok, message)
+            if ok:
+                st.success(message)
+            else:
+                st.error(message)
 
 conn.close()

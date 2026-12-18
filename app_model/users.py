@@ -1,108 +1,68 @@
-import sqlite3
 
 import bcrypt
 
 
-# ---- passwords (Week 9) -----------------------------------------------------
-
-
-def generate_hash(password):
-    """Turn a password into a bcrypt hash (returned as text)."""
-    byte_password = password.encode("utf-8")
-    salt = bcrypt.gensalt()
-    hashed = bcrypt.hashpw(byte_password, salt)
-    return hashed.decode("utf-8")
-
-
-def is_valid_hash(password, hashed):
-    """True if the password matches the stored hash."""
-    return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
-
-
-# ---- SQL: create, read, update, delete -------------------------------------
-
-def add_user(conn, username, password_hash, role="user"):
-    """INSERT one user. Raises sqlite3.IntegrityError if the username is taken."""
-    cur = conn.cursor()
-    cur.execute(
-        "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-        (username, password_hash, role),
-    )
-    conn.commit()
-
-
 def get_user(conn, username):
-    """SELECT one user: (id, username, password_hash, role), or None."""
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM users WHERE username = ?", (username,))
-    return cur.fetchone()
+    """Return a user matching the username, or None."""
+    return conn.execute(
+        """
+        SELECT id, username, password_hash, role
+        FROM users
+        WHERE username = ? COLLATE NOCASE
+        """,
+        (username.strip(),)
+    ).fetchone()
 
-
-def get_all_users(conn):
-    """SELECT every user."""
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM users")
-    return cur.fetchall()
-
-
-def update_role(conn, username, new_role):
-    """UPDATE one user's role."""
-    cur = conn.cursor()
-    cur.execute("UPDATE users SET role = ? WHERE username = ?", (new_role, username))
-    conn.commit()
-
-
-def delete_user(conn, username):
-    """DELETE one user. (Without the WHERE it would delete everybody!)"""
-    cur = conn.cursor()
-    cur.execute("DELETE FROM users WHERE username = ?", (username,))
-    conn.commit()
-
-
-# ---- register and log in (Week 9, now using the database) --------------------
 
 def register_user(conn, username, password):
-    """Register a new user."""
+    """Register a user with a securely hashed password."""
 
     username = username.strip()
 
-    if username == "":
-        return False, "Username cannot be empty."
+    if not username or "," in username:
+        return False, "Username cannot be empty or contain a comma."
 
     if len(password) < 8:
         return False, "Password must be at least 8 characters."
 
-    try:
-        password_hash = generate_hash(password)
-
-        add_user(conn, username, password_hash)
-
-        return True, "Registered. You can log in now."
-
-    except sqlite3.IntegrityError:
+    if get_user(conn, username) is not None:
         return False, "That username is already taken."
 
-    except Exception as e:
-        return False, f"Registration error: {e}"
+    password_hash = bcrypt.hashpw(
+        password.encode("utf-8"),
+        bcrypt.gensalt()
+    ).decode("utf-8")
+
+    try:
+        conn.execute(
+            """
+            INSERT INTO users (username, password_hash)
+            VALUES (?, ?)
+            """,
+            (username, password_hash)
+        )
+        conn.commit()
+        return True, "Registered successfully."
+
+    except Exception:
+        conn.rollback()
+        return False, "Could not register user."
 
 
 def login_user(conn, username, password):
-    """Check a username and password. Returns (True or False, a message)."""
-    user = get_user(conn, username.strip())
-    if user is not None and is_valid_hash(password, user[2]):
+    """Verify username and password."""
+
+    user = get_user(conn, username)
+
+    if user is None:
+        return False, "Wrong username or password."
+
+    password_hash = user[2]
+
+    if bcrypt.checkpw(
+        password.encode("utf-8"),
+        password_hash.encode("utf-8")
+    ):
         return True, "Welcome back!"
-    return False, "Wrong username or password."      # same message for both problems
 
-
-def migrate_users_file(conn, path):
-    """Copy the users from the Week 9 users.txt into the database. Returns how many were added."""
-    if not path.exists():
-        return 0
-    added = 0
-    with open(path, "r") as file:
-        for line in file:
-            name, password_hash = line.strip().split(",", 1)
-            if get_user(conn, name) is None:
-                add_user(conn, name, password_hash)
-                added += 1
-    return added
+    return False, "Wrong username or password."

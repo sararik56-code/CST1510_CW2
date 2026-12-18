@@ -17,19 +17,20 @@ def is_valid_hash(password, hashed):
     """True if the password matches the stored hash."""
     return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
 
-
 def user_exists(username, path=USERS_FILE):
-    """True if this username is already in the file."""
+    username = username.strip().casefold()
+
     if not path.exists():
         return False
+
     with open(path, "r") as file:
         for line in file:
-            stored_name, _ = line.strip().split(",", 1)
-            if stored_name.lower() == username.lower():
+            parts = line.strip().split(",", 1)
+
+            if parts and parts[0].strip().casefold() == username:
                 return True
+
     return False
-
-
 def register_user(username, password, path=USERS_FILE):
     """Add a new user. Returns (True or False, a message)."""
     username = username.strip()
@@ -44,6 +45,11 @@ def register_user(username, password, path=USERS_FILE):
     with open(path, "a") as file:
         file.write(f"{username},{generate_hash(password)}\n")
     return True, "Registered. You can log in now."
+
+
+    # Keep your existing password validation here.
+    # Keep your existing password hashing here.
+    # Keep your existing INSERT statement here.
 
 
 def login_user(username, password, path=USERS_FILE):

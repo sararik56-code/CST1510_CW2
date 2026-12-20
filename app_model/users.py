@@ -1,5 +1,6 @@
 
 import bcrypt
+from pathlib import Path
 
 
 def get_user(conn, username):
@@ -66,3 +67,44 @@ def login_user(conn, username, password):
         return True, "Welcome back!"
 
     return False, "Wrong username or password."
+
+def migrate_users_file(conn, file_path):
+    """Move existing users from users.txt into the SQLite database."""
+
+    file_path = Path(file_path)
+
+    if not file_path.exists():
+        return 0
+
+    moved = 0
+
+    with file_path.open("r", encoding="utf-8") as file:
+        for line in file:
+            line = line.strip()
+
+            if not line:
+                continue
+
+            try:
+                username, password_hash = line.split(",", 1)
+            except ValueError:
+                continue
+
+            username = username.strip()
+            password_hash = password_hash.strip()
+
+            if not username or not password_hash:
+                continue
+
+            if get_user(conn, username) is None:
+                conn.execute(
+                    """
+                    INSERT INTO users (username, password_hash)
+                    VALUES (?, ?)
+                    """,
+                    (username, password_hash)
+                )
+                moved += 1
+
+    conn.commit()
+    return moved

@@ -1,8 +1,8 @@
 <div align="center">
 
-# Project Name
+# CST1510_CW2 – Data Management Application
 
-**One-line description of what the app does and who it is for.**
+**A Python-based Streamlit application that allows users to access and work with data through a user-friendly interface.**
 
 [![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/built%20with-Streamlit-ff4b4b.svg)](https://streamlit.io/)

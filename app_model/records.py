@@ -2,6 +2,22 @@ import pandas as pd
 
 TABLE = "records"
 
+class Record:
+    """Represent one record from the dataset."""
+
+    def __init__(self, row_id, values):
+        self.row_id = row_id
+        self.values = values
+
+    def get_value(self, column):
+        """Return the value of a particular column."""
+        return self.values.get(column)
+
+    def to_dict(self):
+        """Convert the record into a dictionary."""
+        return {"row_id": self.row_id, **self.values}
+
+
 
 def load_csv(conn, csv_path):
     """Copy a CSV file into the records table (replacing what was there). Returns the number of rows."""
@@ -67,3 +83,22 @@ def delete_record(conn, row_id):
     cur.execute(f"DELETE FROM {TABLE} WHERE rowid = ?", (row_id,))
     conn.commit()
     return cur.rowcount
+
+def get_record(conn, row_id):
+    """Retrieve one record and return it as a Record object."""
+    cur = conn.cursor()
+
+    cur.execute(
+        f"SELECT * FROM {TABLE} WHERE rowid = ?",
+        (row_id,)
+    )
+
+    row = cur.fetchone()
+
+    if row is None:
+        return None
+
+    columns = get_columns(conn)
+    values = dict(zip(columns, row))
+
+    return Record(row_id, values)

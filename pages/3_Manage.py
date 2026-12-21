@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from app_model.db import connect_database
-from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record
+from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record, get_record
 from app_model.session import require_login
 
 st.set_page_config(page_title="Manage", layout="wide")
@@ -37,6 +37,11 @@ with add_tab:
 
 with edit_tab:
     row_id = st.number_input("row_id (shown on the Data page)", min_value=1, step=1, key="edit_id")
+record = get_record(conn, int(row_id))
+
+if record is not None:
+    st.caption("Selected record:")
+    st.json(record.to_dict())
     column = st.selectbox("Column to change", columns, key="edit_col")
     if is_number[column]:
         new_value = st.number_input("New value", value=0.0, key="edit_number")

@@ -42,17 +42,20 @@ else:
             new_password = st.text_input("Choose a password (8+ characters)", type="password")
             confirm = st.text_input("Confirm password", type="password")
             registered = st.form_submit_button("Register")
+        
         if registered:
             if new_password != confirm:
                 st.error("The two passwords do not match.")
-            else:
-                st.write(f"New user registration completed for: {new_name}")
+
         else:
-            ok, message = register_user(conn, new_name, new_password)
-            print("Registration result:", ok, message)
-            if ok:
-                st.success(message)
-            else:
-                st.error(message)
+            ok, message = register_user(
+            conn, new_name, new_password
+        )
+
+        if ok:
+            st.success(message)
+        else:
+            st.error(message)
+
 
 conn.close()
